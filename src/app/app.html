@@ -1,0 +1,82 @@
+<main>
+  <header>
+    <div>
+      <h1>💸 Gastos compartidos</h1>
+      <p class="sub">Anota quién pagó qué y te digo quién le debe a quién, con la menor cantidad de transferencias.</p>
+    </div>
+    <div class="total"><span>Total gastado</span><strong>{{ pesos(total()) }}</strong></div>
+  </header>
+
+  <section class="personas">
+    @for (p of personas(); track p) {
+      <span class="chip">{{ p }} <button (click)="quitarPersona(p)" [attr.aria-label]="'Quitar a ' + p">×</button></span>
+    }
+    <form (ngSubmit)="agregarPersona()" class="agregar-persona">
+      <input [(ngModel)]="nuevaPersona" name="persona" placeholder="+ Persona" maxlength="20" aria-label="Nueva persona" />
+    </form>
+  </section>
+
+  <div class="grilla">
+    <section class="tarjeta">
+      <h2>Nuevo gasto</h2>
+      <form (ngSubmit)="agregarGasto()">
+        <input [(ngModel)]="descripcion" name="descripcion" placeholder="¿En qué? (ej: Asado)" maxlength="60" />
+        <div class="fila">
+          <input [(ngModel)]="monto" name="monto" placeholder="Monto (ej: 12.500)" inputmode="numeric" />
+          <select [(ngModel)]="pagadoPor" name="pagadoPor" aria-label="Quién pagó">
+            @for (p of personas(); track p) { <option [value]="p">Pagó {{ p }}</option> }
+          </select>
+        </div>
+        <p class="etiqueta">Se divide entre:</p>
+        <div class="entre">
+          @for (p of personas(); track p) {
+            <button type="button" class="opcion" [class.marcada]="entre.has(p)" (click)="alternar(p)">{{ entre.has(p) ? '✓ ' : '' }}{{ p }}</button>
+          }
+        </div>
+        <button class="principal">Agregar gasto</button>
+        @if (error()) { <p class="error">{{ error() }}</p> }
+      </form>
+
+      <h2 class="separado">Gastos <small>({{ gastos().length }})</small></h2>
+      <ul class="gastos">
+        @for (g of gastos(); track g.id) {
+          <li>
+            <div><strong>{{ g.descripcion }}</strong><small>Pagó {{ g.pagadoPor }} · {{ textoEntre(g) }}</small></div>
+            <span class="monto">{{ pesos(g.monto) }}</span>
+            <button class="borrar" (click)="borrarGasto(g.id)" aria-label="Borrar gasto">×</button>
+          </li>
+        } @empty {
+          <li class="vacio">Aún no hay gastos.</li>
+        }
+      </ul>
+      <div class="acciones"><button class="link" (click)="reiniciar()">Cargar ejemplo</button><button class="link" (click)="vaciar()">Borrar gastos</button></div>
+    </section>
+
+    <section class="columna">
+      <div class="tarjeta">
+        <h2>Cómo queda cada uno</h2>
+        @for (s of saldos(); track s.persona) {
+          <div class="saldo">
+            <span class="nombre">{{ s.persona }}</span>
+            <div class="barra">
+              <span class="mitad izq">@if (s.saldo < 0) { <i class="debe" [style.width.%]="(-s.saldo / maxSaldo()) * 100"></i> }</span>
+              <span class="mitad der">@if (s.saldo > 0) { <i class="recibe" [style.width.%]="(s.saldo / maxSaldo()) * 100"></i> }</span>
+            </div>
+            <span class="valor" [class.neg]="s.saldo < 0" [class.pos]="s.saldo > 0">{{ s.saldo > 0 ? '+' : '' }}{{ pesos(s.saldo) }}</span>
+            <small>Pagó {{ pesos(s.pagado) }} · le toca {{ pesos(s.leToca) }}</small>
+          </div>
+        }
+      </div>
+      <div class="tarjeta pagos">
+        <h2>Para quedar a mano</h2>
+        @for (t of pagos(); track $index) {
+          <div class="pago"><strong>{{ t.de }}</strong><span class="flecha">→</span><strong>{{ t.para }}</strong><span class="monto">{{ pesos(t.monto) }}</span></div>
+        } @empty {
+          <p class="vacio">¡Todos a mano! 🎉</p>
+        }
+        @if (pagos().length) { <p class="nota">{{ pagos().length }} transferencia{{ pagos().length === 1 ? '' : 's' }} en vez de una por cada gasto.</p> }
+      </div>
+    </section>
+  </div>
+  <footer>Angular 22 (signals, componentes standalone y el nuevo control flow) · se guarda en este navegador</footer>
+</main>
